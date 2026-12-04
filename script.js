@@ -36,6 +36,10 @@ let dragOriginX = 0;
 let dragOriginY = 0;
 let activeDragPointerId = null;
 let currentArtworkIndex = 0;
+let initiatingArtwork = null;
+const touchPointers = new Map();
+let pinchState = null;
+let touchPan = null;
 const mobileMedia = window.matchMedia("(max-width: 720px)");
 const reducedMotionMedia = window.matchMedia("(prefers-reduced-motion: reduce)");
 let isMobileView = mobileMedia.matches;
@@ -180,12 +184,6 @@ function resetZoom() {
   panX = 0;
   panY = 0;
   applyZoom();
-}
-
-function resetZoomAfterLayout() {
-  requestAnimationFrame(() => {
-    requestAnimationFrame(resetZoom);
-  });
 }
 
 function changeZoom(direction) {
@@ -361,7 +359,7 @@ function openLightbox(card) {
   };
 
   resetZoom();
-  lightboxImage.onload = resetZoomAfterLayout;
+  lightboxImage.onload = applyZoom;
   lightboxImage.src = image;
   lightboxImage.alt = `${details.title} by Jorge Riveros`;
   labelTitle.textContent = details.title;
@@ -371,8 +369,8 @@ function openLightbox(card) {
   lightbox.classList.add("is-open");
   lightbox.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
-  resetZoomAfterLayout();
-  closeButton.focus();
+  applyZoom();
+  closeButton.focus({ preventScroll: true });
 }
 
 function openArtworkAt(index) {
@@ -382,15 +380,22 @@ function openArtworkAt(index) {
 }
 
 function closeLightbox() {
+  touchPointers.clear();
+  lightboxViewport.classList.remove("is-touching");
+  pinchState = null;
+  touchPan = null;
   lightbox.classList.remove("is-open");
   lightbox.setAttribute("aria-hidden", "true");
   document.body.style.overflow = "";
   lightboxImage.onload = null;
   resetZoom();
+  initiatingArtwork?.focus({ preventScroll: true });
+  initiatingArtwork = null;
 }
 
 workCards.forEach((card) => {
   card.addEventListener("click", () => {
+    initiatingArtwork = card;
     currentArtworkIndex = Array.from(workCards).indexOf(card);
     openLightbox(card);
   });
@@ -478,6 +483,7 @@ lightboxViewport.addEventListener("dblclick", () => {
 });
 
 lightboxViewport.addEventListener("pointerdown", (event) => {
+  if (event.pointerType === "touch" || event.button !== 0) return;
   event.preventDefault();
 
   if (!isMobileView && zoomLevel <= 1.01) {
@@ -523,6 +529,58 @@ function endArtworkDrag(event) {
   }
 }
 
+// Track both touch contacts even at 1×, then zoom about their midpoint.
+function touchPair() {
+  const [a, b] = touchPointers.values();
+  if (!a || !b) return null;
+  const rect = lightboxViewport.getBoundingClientRect();
+  return {
+    distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+    x: (a.x + b.x) / 2 - (rect.left + rect.width / 2),
+    y: (a.y + b.y) / 2 - (rect.top + rect.height / 2),
+  };
+}
+
+function updateTouchMode() {
+  const pair = touchPair();
+  const first = touchPointers.values().next().value;
+  pinchState = pair ? { ...pair, zoom: zoomLevel, panX, panY } : null;
+  lightboxViewport.classList.toggle("is-touching", Boolean(first));
+  touchPan = !pair && first ? { ...first, panX, panY } : null;
+}
+
+lightboxViewport.addEventListener("pointerdown", (event) => {
+  if (event.pointerType !== "touch" || !lightbox.classList.contains("is-open") || touchPointers.size >= 2) return;
+  event.preventDefault();
+  touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  lightboxViewport.setPointerCapture(event.pointerId);
+  updateTouchMode();
+});
+
+lightboxViewport.addEventListener("pointermove", (event) => {
+  if (!touchPointers.has(event.pointerId)) return;
+  event.preventDefault();
+  touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (pinchState) {
+    const pair = touchPair();
+    zoomLevel = clamp(pinchState.zoom * pair.distance / pinchState.distance, 1, 4);
+    const ratio = zoomLevel / pinchState.zoom;
+    panX = pair.x - (pinchState.x - pinchState.panX) * ratio;
+    panY = pair.y - (pinchState.y - pinchState.panY) * ratio;
+    applyZoom();
+  } else if (touchPan && zoomLevel > 1.01) {
+    panX = touchPan.panX + event.clientX - touchPan.x;
+    panY = touchPan.panY + event.clientY - touchPan.y;
+    applyZoom();
+  }
+});
+
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  lightboxViewport.addEventListener(type, (event) => {
+    if (touchPointers.delete(event.pointerId)) updateTouchMode();
+  });
+}
+
 lightboxViewport.addEventListener("pointerup", endArtworkDrag);
 lightboxViewport.addEventListener("pointercancel", endArtworkDrag);
 lightboxViewport.addEventListener("lostpointercapture", endArtworkDrag);
@@ -540,6 +598,19 @@ document.addEventListener("keydown", (event) => {
 
   if (!lightbox.classList.contains("is-open")) {
     return;
+  }
+
+  if (event.key === "Tab") {
+    const controls = [...lightbox.querySelectorAll("button")].filter((button) => button.getClientRects().length);
+    const first = controls[0];
+    const last = controls.at(-1);
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
   }
 
   if (event.key === "+" || event.key === "=") {
