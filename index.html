@@ -50,7 +50,7 @@
     <link rel="preload" as="image" href="images/thumbs/warm-rain.jpg" />
     <link rel="preload" as="image" href="images/thumbs/double-gaze.jpg" />
     <link rel="preload" as="image" href="images/thumbs/body-light.jpg" />
-    <link rel="stylesheet" href="styles.css?v=20260609-mobile-lightbox-2" />
+    <link rel="stylesheet" href="styles.css?v=20261204-portfolio" />
   </head>
   <body>
     <canvas id="filament-canvas" aria-hidden="true"></canvas>
@@ -69,19 +69,11 @@
 
     <main>
       <section class="hero section" id="home">
-        <figure class="hero-artwork" aria-hidden="true">
-          <img
-            src="images/observable-universe-hero.jpg"
-            alt=""
-            decoding="async"
-            fetchpriority="high"
-          />
-        </figure>
         <div class="hero-inner">
           <p class="eyebrow">Jorge Riveros</p>
           <h1>Luminic Realism</h1>
           <p class="subtitle">Painting the body of light</p>
-          <p class="intro">Where light crosses matter.</p>
+          <a class="works-shortcut" href="#works">View selected works <span aria-hidden="true">↓</span></a>
         </div>
       </section>
 
@@ -92,7 +84,7 @@
         </div>
 
         <div class="gallery" aria-label="Artwork gallery">
-          <button class="work-card" data-title="Origin" data-image="images/origin.jpg">
+          <button type="button" class="work-card" data-title="Origin" data-image="images/origin.jpg">
             <span class="work-artwork">
               <img
                 src="images/thumbs/origin.jpg"
@@ -100,10 +92,11 @@
                 loading="eager"
                 decoding="async"
               />
-              <span class="work-title">Origin</span>
             </span>
+            <span class="work-title">Origin</span>
           </button>
           <button
+            type="button"
             class="work-card"
             data-title="Observable Universe"
             data-image="images/observable-universe.jpg"
@@ -115,10 +108,10 @@
                 loading="eager"
                 decoding="async"
               />
-              <span class="work-title">Observable Universe</span>
             </span>
+            <span class="work-title">Observable Universe</span>
           </button>
-          <button class="work-card" data-title="Seed" data-image="images/seed.jpg">
+          <button type="button" class="work-card" data-title="Seed" data-image="images/seed.jpg">
             <span class="work-artwork">
               <img
                 src="images/thumbs/seed.jpg"
@@ -126,10 +119,11 @@
                 loading="eager"
                 decoding="async"
               />
-              <span class="work-title">Seed</span>
             </span>
+            <span class="work-title">Seed</span>
           </button>
           <button
+            type="button"
             class="work-card"
             data-title="Warm Rain"
             data-image="images/warm-rain.jpg"
@@ -141,10 +135,11 @@
                 loading="eager"
                 decoding="async"
               />
-              <span class="work-title">Warm Rain</span>
             </span>
+            <span class="work-title">Warm Rain</span>
           </button>
           <button
+            type="button"
             class="work-card"
             data-title="Double Gaze"
             data-image="images/double-gaze.jpg"
@@ -156,10 +151,11 @@
                 loading="eager"
                 decoding="async"
               />
-              <span class="work-title">Double Gaze</span>
             </span>
+            <span class="work-title">Double Gaze</span>
           </button>
           <button
+            type="button"
             class="work-card"
             data-title="Bodylight"
             data-image="images/body-light.jpg"
@@ -171,8 +167,8 @@
                 loading="eager"
                 decoding="async"
               />
-              <span class="work-title">Bodylight</span>
             </span>
+            <span class="work-title">Bodylight</span>
           </button>
         </div>
       </section>
@@ -292,7 +288,7 @@
       </section>
     </main>
 
-    <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-label="Artwork preview">
+    <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Artwork preview">
       <button class="lightbox-close" type="button" aria-label="Close artwork preview">&times;</button>
       <button class="lightbox-nav lightbox-prev" type="button" aria-label="Previous artwork">‹</button>
       <button class="lightbox-nav lightbox-next" type="button" aria-label="Next artwork">›</button>
@@ -324,6 +320,6 @@
       </figure>
     </div>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=20261204-portfolio"></script>
   </body>
 </html>
